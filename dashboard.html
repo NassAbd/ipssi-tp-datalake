@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MinIO Data Lake — Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --bronze: #cd7f32;
+    --silver: #c0c0c0;
+    --gold: #ffd700;
+    --green: #22c55e;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --orange: #f59e0b;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    padding: 24px;
+    min-height: 100vh;
+  }
+  .header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .header h1 {
+    font-size: 2rem;
+    background: linear-gradient(135deg, var(--bronze), var(--silver), var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header p { color: var(--muted); margin-top: 4px; }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+  .kpi-card .label { color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; }
+  .kpi-card .value { font-size: 2rem; font-weight: 700; margin: 8px 0; }
+  .kpi-card .sub { font-size: 0.8rem; color: var(--muted); }
+  .charts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .chart-card h3 { margin-bottom: 16px; color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; }
+  .chart-wrap { position: relative; height: 300px; }
+  .pipeline {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+  }
+  .pipe-step {
+    background: var(--bg);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    text-align: center;
+    min-width: 100px;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  .pipe-step.bronze { border-color: var(--bronze); color: var(--bronze); }
+  .pipe-step.silver { border-color: var(--silver); color: var(--silver); }
+  .pipe-step.gold { border-color: var(--gold); color: var(--gold); }
+  .pipe-arrow { color: var(--muted); font-size: 1.5rem; }
+  .rfm-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+  }
+  .rfm-card {
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+    border-left: 4px solid;
+  }
+  .rfm-card.champions { border-color: var(--gold); }
+  .rfm-card.fideles { border-color: var(--green); }
+  .rfm-card.risque { border-color: var(--orange); }
+  .rfm-card.perdus { border-color: var(--red); }
+  .rfm-card .count { font-size: 1.6rem; font-weight: 700; }
+  .rfm-card .seg-label { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+  .footer { text-align: center; color: var(--muted); font-size: 0.75rem; margin-top: 32px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🪣 MinIO Data Lake — Meetup Dashboard</h1>
+  <p>Architecture Medallion • PostgreSQL → Bronze → Silver → Gold • Kafka Streaming</p>
+</div>
+
+<!-- KPIs -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="label">💰 CA Total</div>
+    <div class="value" style="color:var(--gold)">1,27M €</div>
+    <div class="sub">1 265 793,04 €</div>
+  </div>
+  <div class="kpi-card">
+    <div class="label">📦 Lignes traitées</div>
+    <div class="value" style="color:var(--blue)">2 504</div>
+    <div class="sub">2 155 batch + 349 streaming</div>
+  </div>
+  <div class="kpi-card">
+    <div class="label">⭐ Champions RFM</div>
+    <div class="value" style="color:var(--gold)">25</div>
+    <div class="sub">score RFM ≥ 10</div>
+  </div>
+  <div class="kpi-card">
+    <div class="label">🗄️ Données stockées</div>
+    <div class="value" style="color:var(--green)">700 Ko</div>
+    <div class="sub">474 objets sur MinIO</div>
+  </div>
+</div>
+
+<!-- Pipeline -->
+<div class="pipeline">
+  <div class="pipe-step">🐘 PostgreSQL<br><small>Northwind</small></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step bronze">🪙 BRONZE<br><small>Parquet brut</small></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step silver">🥈 SILVER<br><small>Modèle ★</small></div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step gold">🥇 GOLD<br><small>KPIs • RFM</small></div>
+</div>
+
+<!-- Chartes -->
+<div class="charts-grid">
+  <div class="chart-card">
+    <h3>🌍 CA par pays (Top 10)</h3>
+    <div class="chart-wrap"><canvas id="countriesChart"></canvas></div>
+  </div>
+  <div class="chart-card">
+    <h3>📊 Répartition par couche Medallion</h3>
+    <div class="chart-wrap"><canvas id="layersChart"></canvas></div>
+  </div>
+</div>
+
+<!-- RFM -->
+<div class="chart-card" style="margin-bottom:24px">
+  <h3>🎯 Segmentation RFM des clients</h3>
+  <div class="rfm-cards">
+    <div class="rfm-card champions">
+      <div class="count">25</div>
+      <div class="seg-label">🏆 Champions<br><small>score ≥ 10</small></div>
+    </div>
+    <div class="rfm-card fideles">
+      <div class="count">12</div>
+      <div class="seg-label">💚 Fidèles<br><small>score 7-9</small></div>
+    </div>
+    <div class="rfm-card risque">
+      <div class="count">25</div>
+      <div class="seg-label">⚠️ À risque<br><small>score 4-6</small></div>
+    </div>
+    <div class="rfm-card perdus">
+      <div class="count">27</div>
+      <div class="seg-label">💔 Perdus<br><small>score ≤ 3</small></div>
+    </div>
+  </div>
+  <div class="chart-wrap" style="height:250px;margin-top:16px"><canvas id="rfmChart"></canvas></div>
+</div>
+
+<!-- Stack -->
+<div class="chart-card" style="margin-bottom:24px">
+  <h3>🧱 Stack technique</h3>
+  <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:16px">
+    <span style="background:var(--bg);padding:10px 18px;border-radius:8px;border:1px solid #4169e1">🐘 PostgreSQL 16</span>
+    <span style="background:var(--bg);padding:10px 18px;border-radius:8px;border:1px solid var(--bronze)">🪣 MinIO (S3)</span>
+    <span style="background:var(--bg);padding:10px 18px;border-radius:8px;border:1px solid #ff5722">📨 Apache Kafka</span>
+    <span style="background:var(--bg);padding:10px 18px;border-radius:8px;border:1px solid var(--gold)">⚡ Apache Spark 3.5</span>
+    <span style="background:var(--bg);padding:10px 18px;border-radius:8px;border:1px solid var(--blue)">🐳 Docker Compose</span>
+    <span style="background:var(--bg);padding:10px 18px;border-radius:8px;border:1px solid var(--muted)">📓 JupyterLab</span>
+  </div>
+</div>
+
+<div class="footer">
+  Déployé sur VPS OVH • MinIO Meetup TP • 2026
+</div>
+
+<script>
+// CA par pays
+new Chart(document.getElementById('countriesChart'), {
+  type: 'bar',
+  data: {
+    labels: ['USA', 'Germany', 'Austria', 'Brazil', 'France', 'UK', 'Venezuela', 'Sweden', 'Canada', 'Ireland'],
+    datasets: [{
+      label: 'CA (€)',
+      data: [245584, 230284, 128003, 106925, 81358, 58971, 56810, 54495, 50196, 49979],
+      backgroundColor: ['#ffd700','#c0c0c0','#cd7f32','#22c55e','#3b82f6','#8b5cf6','#f59e0b','#06b6d4','#ef4444','#ec4899'],
+      borderRadius: 6,
+      borderWidth: 0
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { ticks: { color: '#94a3b8', callback: v => (v/1000).toFixed(0)+'k €' }, grid: { color: '#334155' } },
+      x: { ticks: { color: '#94a3b8' }, grid: { display: false } }
+    }
+  }
+});
+
+// Layers
+new Chart(document.getElementById('layersChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Bronze (651 Ko)', 'Silver (44 Ko)', 'Gold (6 Ko)'],
+    datasets: [{
+      data: [651, 44, 6],
+      backgroundColor: ['#cd7f32', '#c0c0c0', '#ffd700'],
+      borderWidth: 2,
+      borderColor: '#0f172a'
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { color: '#94a3b8', padding: 16, usePointStyle: true }
+      }
+    }
+  }
+});
+
+// RFM
+new Chart(document.getElementById('rfmChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Champions', 'Fidèles', 'À risque', 'Perdus'],
+    datasets: [{
+      data: [25, 12, 25, 27],
+      backgroundColor: ['#ffd700','#22c55e','#f59e0b','#ef4444'],
+      borderRadius: 6,
+      borderWidth: 0
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { ticks: { color: '#94a3b8', stepSize: 5 }, grid: { color: '#334155' }, beginAtZero: true },
+      x: { ticks: { color: '#94a3b8' }, grid: { display: false } }
+    }
+  }
+});
+</script>
+</body>
+</html>
